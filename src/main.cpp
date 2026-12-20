@@ -1,17 +1,26 @@
 #include <SFML/Graphics.hpp>
 #include <vector>
+#include <cstdlib>
 #include "physim/Particle.hpp"
 
 using namespace physim;
 
 int main() {
-    sf::RenderWindow window(sf::VideoMode(800, 600), "physim");
+    const float W = 800.f, H = 600.f;
+    sf::RenderWindow window(sf::VideoMode((unsigned)W, (unsigned)H), "physim");
 
     std::vector<Particle> particles;
     const Vec2 gravity(0.f, 500.f);   // px/s² (y positiva = abajo)
     const float dt = 1.f / 120.f;     // paso fijo de física
+    const float restitution = 0.8f;   // 1 = rebote perfecto, 0 = sin rebote
     float accumulator = 0.f;
     sf::Clock clock;
+
+    const sf::Color palette[] = {
+        sf::Color(255, 209, 220),
+        sf::Color(255, 188, 179),
+        sf::Color(255, 215, 186)
+    };
 
     while (window.isOpen()) {
         sf::Event e;
@@ -20,7 +29,9 @@ int main() {
             if (e.type == sf::Event::MouseButtonPressed) {
                 Particle p;
                 p.pos = Vec2((float)e.mouseButton.x, (float)e.mouseButton.y);
-                particles.push_back(p);
+                p.vel = Vec2((float)(std::rand() % 400 - 200), 0.f);
+                p.color = palette[std::rand() % 3];
+                particles.push_back(p);   // al final, ya con todo asignado
             }
         }
 
@@ -30,6 +41,12 @@ int main() {
             for (auto& p : particles) {
                 p.applyForce(gravity * p.mass);
                 p.update(dt);
+
+                // Rebote contra paredes y piso
+                if (p.pos.y + p.radius > H) { p.pos.y = H - p.radius; p.vel.y *= -restitution; }
+                if (p.pos.y - p.radius < 0) { p.pos.y = p.radius;     p.vel.y *= -restitution; }
+                if (p.pos.x + p.radius > W) { p.pos.x = W - p.radius; p.vel.x *= -restitution; }
+                if (p.pos.x - p.radius < 0) { p.pos.x = p.radius;     p.vel.x *= -restitution; }
             }
             accumulator -= dt;
         }
@@ -39,7 +56,9 @@ int main() {
             sf::CircleShape c(p.radius);
             c.setOrigin(p.radius, p.radius);
             c.setPosition(p.pos.x, p.pos.y);
-            c.setFillColor(sf::Color(100, 200, 255));
+            c.setFillColor(p.color);
+            c.setOutlineThickness(1.f);
+            c.setOutlineColor(sf::Color(255, 255, 255, 120));
             window.draw(c);
         }
         window.display();
