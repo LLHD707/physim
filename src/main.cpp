@@ -48,6 +48,38 @@ int main() {
                 if (p.pos.x + p.radius > W) { p.pos.x = W - p.radius; p.vel.x *= -restitution; }
                 if (p.pos.x - p.radius < 0) { p.pos.x = p.radius;     p.vel.x *= -restitution; }
             }
+
+            // Colisiones entre partículas
+for (size_t i = 0; i < particles.size(); ++i) {
+    for (size_t k = i + 1; k < particles.size(); ++k) {
+        Particle& a = particles[i];
+        Particle& b = particles[k];
+
+        Vec2 d = b.pos - a.pos;
+        float dist = d.length();
+        float minDist = a.radius + b.radius;
+        if (dist >= minDist || dist == 0.f) continue;   // no se tocan
+
+        Vec2 n = d * (1.f / dist);                      // normal de la colisión
+
+        // 1) Separar las partículas para que no queden encimadas
+        float overlap = minDist - dist;
+        float totalMass = a.mass + b.mass;
+        a.pos = a.pos - n * (overlap * b.mass / totalMass);
+        b.pos += n * (overlap * a.mass / totalMass);
+
+        // 2) Impulso (choque con rebote, conserva momento)
+        Vec2 rv = b.vel - a.vel;
+        float velAlongNormal = rv.x * n.x + rv.y * n.y;
+        if (velAlongNormal > 0.f) continue;             // ya se están separando
+
+        float impulseMag = -(1.f + restitution) * velAlongNormal
+                           / (1.f / a.mass + 1.f / b.mass);
+        Vec2 impulse = n * impulseMag;
+        a.vel = a.vel - impulse * (1.f / a.mass);
+        b.vel += impulse * (1.f / b.mass);
+    }
+}
             accumulator -= dt;
         }
 
