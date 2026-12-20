@@ -2,6 +2,8 @@
 #include <vector>
 #include <cstdlib>
 #include "physim/Particle.hpp"
+#include <cmath>
+#include <algorithm>
 
 using namespace physim;
 
@@ -21,6 +23,10 @@ int main() {
         sf::Color(255, 188, 179),
         sf::Color(255, 215, 186)
     };
+    float catX = W / 2.f;
+    float catY = H - 22.f;          // centro del gato
+    const float catHalfW = 60.f;
+    const sf::Color fur(170, 170, 185);
 
     while (window.isOpen()) {
         sf::Event e;
@@ -83,6 +89,16 @@ for (size_t i = 0; i < particles.size(); ++i) {
             accumulator -= dt;
         }
 
+        // Altura de la pila bajo el gato (solo bolitas casi quietas)
+    float top = H;
+    for (const auto& p : particles) {
+    bool resting = std::abs(p.vel.y) < 40.f;
+    if (resting && std::abs(p.pos.x - catX) < catHalfW)
+        top = std::min(top, p.pos.y - p.radius);
+    }
+    float targetY = top - 22.f;
+    catY += (targetY - catY) * 0.1f;   // sube suave
+
         window.clear(sf::Color(20, 20, 30));
         for (const auto& p : particles) {
             sf::CircleShape c(p.radius);
@@ -92,6 +108,70 @@ for (size_t i = 0; i < particles.size(); ++i) {
             c.setOutlineThickness(1.f);
             c.setOutlineColor(sf::Color(255, 255, 255, 120));
             window.draw(c);
+        // Paleta inspirada en la foto (bicolor tabby + blanco)
+    const sf::Color furWhite(242, 240, 236);   // pecho, hocico y base clara
+    const sf::Color tabbyBrown(118, 92, 72);   // manchas atigradas marrones
+    const sf::Color tabbyDark(68, 56, 48);     // rayas / sombras oscuras
+    const sf::Color noseCoral(214, 128, 108);  // detalle sutil tipo nariz
+
+    // Cuerpo (elipse blanca con mancha atigrada encima)
+    sf::CircleShape body(1.f);
+    body.setOrigin(1.f, 1.f);
+    body.setScale(60.f, 22.f);
+    body.setPosition(catX, catY);
+    body.setFillColor(furWhite);
+    window.draw(body);
+
+    sf::CircleShape bodyPatch(1.f);
+    bodyPatch.setOrigin(1.f, 1.f);
+    bodyPatch.setScale(34.f, 16.f);
+    bodyPatch.setPosition(catX + 14.f, catY - 4.f);
+    bodyPatch.setFillColor(tabbyBrown);
+    window.draw(bodyPatch);
+
+    // Cola (manchada / atigrada)
+    sf::CircleShape tail(1.f);
+    tail.setOrigin(1.f, 1.f);
+    tail.setScale(28.f, 6.f);
+    tail.setRotation(-25.f);
+    tail.setPosition(catX + 62.f, catY + 6.f);
+    tail.setFillColor(tabbyBrown);
+    window.draw(tail);
+
+    // Cabeza (base blanca + gorro tabby en la parte superior)
+    sf::CircleShape head(17.f);
+    head.setOrigin(17.f, 17.f);
+    head.setPosition(catX - 48.f, catY - 6.f);
+    head.setFillColor(furWhite);
+    window.draw(head);
+
+    sf::CircleShape headCap(1.f);
+    headCap.setOrigin(1.f, 1.f);
+    headCap.setScale(16.f, 9.f);
+    headCap.setPosition(catX - 48.f, catY - 14.f);
+    headCap.setFillColor(tabbyBrown);
+    window.draw(headCap);
+
+    // Orejas (triángulos tabby con interior rosado suave)
+    for (int s = -1; s <= 1; s += 2) {
+    sf::CircleShape ear(8.f, 3);
+    ear.setOrigin(8.f, 8.f);
+    ear.setPosition(catX - 48.f + s * 11.f, catY - 22.f);
+    ear.setFillColor(tabbyDark);
+    window.draw(ear);
+
+    sf::CircleShape innerEar(4.f, 3);
+    innerEar.setOrigin(4.f, 4.f);
+    innerEar.setPosition(catX - 48.f + s * 11.f, catY - 20.f);
+    innerEar.setFillColor(noseCoral);
+    window.draw(innerEar);
+}
+
+    // Ojitos cerrados
+    sf::RectangleShape eye(sf::Vector2f(7.f, 2.f));
+    eye.setFillColor(sf::Color(40, 40, 50));
+    eye.setPosition(catX - 58.f, catY - 8.f); window.draw(eye);
+    eye.setPosition(catX - 45.f, catY - 8.f); window.draw(eye);
         }
         window.display();
     }
